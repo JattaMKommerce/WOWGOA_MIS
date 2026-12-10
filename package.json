@@ -1,0 +1,24 @@
+{
+  "name": "wowgoa-sales-mis",
+  "version": "2.0.0",
+  "description": "WOWGOA.in & WOWGOA Tribe Sales MIS & CRM Command Centre (Node.js)",
+  "private": true,
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/server.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch src/server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 \"test/**/*.test.js\"",
+    "create-user": "node --disable-warning=ExperimentalWarning scripts/create-user.js",
+    "sync:wowgoa": "node --disable-warning=ExperimentalWarning scripts/sync-wowgoa.js",
+    "check:db": "node --disable-warning=ExperimentalWarning scripts/db-selfcheck.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "mysql2": "^3.11.5",
+    "zod": "^3.24.1"
+  }
+}

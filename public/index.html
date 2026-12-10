@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WOWGOA Sales Command Centre</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+  <div id="login-view" class="auth-screen hidden">
+    <form id="login-form" class="auth-card" autocomplete="on">
+      <div class="brand-lg">WOWGOA<span>.in</span></div>
+      <p class="muted">Sales MIS &amp; CRM Command Centre</p>
+      <label>Email<input type="email" name="email" required autocomplete="username"></label>
+      <label>Password<input type="password" name="password" required autocomplete="current-password"></label>
+      <button type="submit" class="btn primary block">Sign in</button>
+      <p id="login-error" class="error-text"></p>
+    </form>
+  </div>
+
+  <div id="password-view" class="auth-screen hidden">
+    <form id="password-form" class="auth-card">
+      <div class="brand-lg">Set your password</div>
+      <p class="muted">For security, choose a new password before using the MIS (at least 10 characters, letters and numbers).</p>
+      <label>Current / temporary password<input type="password" name="current_password" required autocomplete="current-password"></label>
+      <label>New password<input type="password" name="new_password" required minlength="10" autocomplete="new-password"></label>
+      <label>Repeat new password<input type="password" name="repeat" required minlength="10" autocomplete="new-password"></label>
+      <button type="submit" class="btn primary block">Save password</button>
+      <p id="password-error" class="error-text"></p>
+    </form>
+  </div>
+
+  <div id="app-view" class="app hidden">
+    <aside class="sidebar">
+      <div class="brand">WOWGOA<span>.in</span><small>Sales Command Centre</small></div>
+      <nav id="nav"></nav>
+      <div class="sidebar-foot">
+        <div id="whoami"></div>
+        <button id="logout-btn" class="btn ghost small">Sign out</button>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <button id="menu-btn" class="btn ghost small menu-btn" aria-label="Menu">☰</button>
+        <h1 id="page-title">Dashboard</h1>
+        <div class="topbar-right"><span id="sync-pill" class="pill"></span></div>
+      </header>
+      <section id="page" class="page"></section>
+    </main>
+  </div>
+
+  <div id="drawer" class="drawer hidden" role="dialog" aria-modal="true">
+    <div class="drawer-panel">
+      <button class="drawer-close btn ghost small" id="drawer-close" aria-label="Close">✕</button>
+      <div id="drawer-body"></div>
+    </div>
+  </div>
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="modal-card" id="modal-card"></div></div>
+  <div id="toast" class="toast hidden" role="status"></div>
+</body>
+</html>

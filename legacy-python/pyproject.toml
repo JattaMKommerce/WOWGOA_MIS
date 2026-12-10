@@ -1,0 +1,8 @@
+[project]
+name = "wowgoa-sales-mis"
+version = "1.0.0"
+description = "WOWGOA.in & WOWGOA Tribe Sales MIS & CRM Command Centre"
+requires-python = ">=3.11"
+
+[tool.unittest]
+start-directory = "tests"

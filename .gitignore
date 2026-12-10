@@ -1,0 +1,7 @@
+node_modules/
+data/
+backups/
+.env
+*.log
+legacy-python/data/
+deploy-build/

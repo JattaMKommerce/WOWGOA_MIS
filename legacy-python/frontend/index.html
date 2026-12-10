@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WOWGOA.in — Sales MIS &amp; CRM Command Centre</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-badge">WG</div>
+        <div>
+          <div class="brand-title">WOWGOA.in</div>
+          <div class="brand-sub">Sales Command Centre v1.0</div>
+        </div>
+      </div>
+
+      <div class="role-box">
+        <label class="field-label" for="rolePreset">Active Persona (JWT RBAC)</label>
+        <select id="rolePreset" class="select"></select>
+        <button id="btnSwitchRole" class="btn btn-primary btn-sm full-width">Switch Session</button>
+        <div id="sessionMeta" class="session-meta">Not signed in</div>
+      </div>
+
+      <nav class="nav" id="mainNav">
+        <button class="nav-item active" data-tab="founder">Founder Dashboard</button>
+        <button class="nav-item" data-tab="crm">Assisted CRM &amp; Pipeline</button>
+        <button class="nav-item" data-tab="online">Online &amp; Marketing</button>
+        <button class="nav-item" data-tab="b2b">B2B Agency Hub</button>
+        <button class="nav-item" data-tab="tribe">Groups, MICE &amp; Tribe</button>
+        <button class="nav-item" data-tab="finance">Finance &amp; Ledger</button>
+        <button class="nav-item" data-tab="kpis">Attribution &amp; KPIs</button>
+        <button class="nav-item" data-tab="ops">Ops, Outbox &amp; Audit</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="pill-info">Currency: <strong>INR (Integer Paise)</strong></div>
+        <div class="pill-info">Clock: <strong>UTC &rarr; IST (+05:30)</strong></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 id="pageTitle">Founder Command Dashboard</h1>
+          <div id="pageSubtitle" class="muted">Consolidated revenue, C1/C2 contribution, collections &amp; ledger drill-down</div>
+        </div>
+        <div class="topbar-actions">
+          <span id="syncBadge" class="badge badge-teal">Last sync: --</span>
+          <button id="btnRefresh" class="btn btn-outline btn-sm">Refresh</button>
+        </div>
+      </header>
+
+      <div id="toast" class="toast hidden"></div>
+
+      <!-- TAB 1: FOUNDER DASHBOARD -->
+      <section id="tab-founder" class="tab-panel active">
+        <div class="filter-bar card">
+          <div class="filter-group">
+            <label>Division</label>
+            <select id="dashDivision" class="select">
+              <option value="ALL">ALL Divisions</option>
+              <option value="ONLINE">Online Sales &amp; Growth</option>
+              <option value="ASSISTED">Direct &amp; Assisted Sales</option>
+              <option value="B2B">B2B &amp; Channel Sales</option>
+              <option value="GROUPS_MICE_TRIBE">Groups, MICE &amp; Tribe</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>Range (IST)</label>
+            <select id="dashRange" class="select">
+              <option value="all" selected>All Seeded / Active</option>
+              <option value="today">Today</option>
+              <option value="mtd">MTD</option>
+              <option value="qtd">QTD</option>
+              <option value="ytd">YTD</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>Date Basis</label>
+            <select id="dashBasis" class="select">
+              <option value="booked_date">Booked Date (IST)</option>
+              <option value="travel_date">Travel Date (IST)</option>
+              <option value="cash_date">Cash Date (IST)</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>City</label>
+            <input id="dashCity" class="input" placeholder="All cities" />
+          </div>
+          <div class="filter-actions">
+            <button id="btnApplyDash" class="btn btn-primary btn-sm">Apply</button>
+            <button id="btnExportCsv" class="btn btn-outline btn-sm">Export CSV</button>
+          </div>
+        </div>
+
+        <div id="founderTiles" class="tiles-grid"></div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <h3>Division Ledger Comparison</h3>
+              <span id="marginBadge" class="badge">Provisional vs Final</span>
+            </div>
+            <div id="divisionBars" class="bars-wrap"></div>
+            <div class="table-wrap">
+              <table class="table" id="divisionTable">
+                <thead>
+                  <tr><th>Division</th><th>Bookings</th><th>Net GBV</th><th>Recognised Rev</th><th>C1</th><th>C2</th></tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>P1 Automation Alerts &amp; Daily Summary</h3>
+              <button id="btnRunSweep" class="btn btn-outline btn-sm">Run Automation Sweep</button>
+            </div>
+            <div id="alertsList" class="alerts-list"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Permitted Ledger Drill-Down (Row-Scoped by RBAC)</h3>
+            <span class="muted">Click any booking row to inspect ledger &amp; attribution</span>
+          </div>
+          <div class="table-wrap">
+            <table class="table" id="drilldownTable">
+              <thead>
+                <tr>
+                  <th>Booking Ref</th><th>Division</th><th>Customer</th><th>Product</th>
+                  <th>Status / Payment</th><th>Net GBV</th><th>Rec. Rev</th><th>C1</th><th>C2</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: ASSISTED CRM & PIPELINE -->
+      <section id="tab-crm" class="tab-panel">
+        <div class="card toolbar">
+          <div class="toolbar-left">
+            <select id="crmDeptFilter" class="select">
+              <option value="">All Accessible Divisions</option>
+              <option value="ASSISTED">Assisted</option>
+              <option value="ONLINE">Online</option>
+              <option value="B2B">B2B</option>
+              <option value="GROUPS_MICE_TRIBE">Groups/MICE/Tribe</option>
+              <option value="REVIEW">Review Queue</option>
+            </select>
+            <label class="checkbox-inline"><input type="checkbox" id="crmReviewOnly" /> Review Queue Only</label>
+          </div>
+          <button id="btnOpenNewLead" class="btn btn-primary btn-sm">+ Ingest New Lead</button>
+        </div>
+
+        <div id="kanbanBoard" class="kanban-board"></div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Work Queue &amp; Working-Hours SLA Monitor</h3>
+          </div>
+          <div class="table-wrap">
+            <table class="table" id="leadsTable">
+              <thead>
+                <tr>
+                  <th>Customer</th><th>Division</th><th>Product &amp; Dates</th><th>Stage</th>
+                  <th>Owner</th><th>Staffed SLA</th><th>Est. Value</th><th>Action</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: ONLINE & MARKETING -->
+      <section id="tab-online" class="tab-panel">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header"><h3>Campaign Performance &amp; Margin ROAS</h3></div>
+            <div class="table-wrap">
+              <table class="table" id="campaignsTable">
+                <thead>
+                  <tr><th>Campaign</th><th>Platform</th><th>Spend</th><th>Bookings</th><th>Attr. GBV</th><th>ROAS</th><th>Margin ROAS</th><th>Paid CAC</th></tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h3>Import Daily Ad Spend</h3></div>
+            <form id="adSpendForm" class="form-grid">
+              <div><label>Campaign</label>
+                <select name="external_campaign_id" class="select">
+                  <option value="GADS-GOA-2026">Google Search - Goa Packages</option>
+                  <option value="META-TRIBE-2026">Meta Reels - WOWGOA Tribe</option>
+                </select>
+              </div>
+              <div><label>Spend Date (IST)</label><input name="spend_date_ist" type="date" class="input" required /></div>
+              <div><label>Amount (INR)</label><input name="amount_inr" type="number" step="0.01" class="input" value="1800" required /></div>
+              <div><label>Clicks</label><input name="clicks" type="number" class="input" value="420" /></div>
+              <button type="submit" class="btn btn-primary btn-sm">Import Spend</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Deduplicated Conversion Exports (GA4 / Meta CAPI / Google Ads)</h3>
+            <span class="muted">Honors consent opt-outs &amp; nonempty transaction_id / event_id</span>
+          </div>
+          <div class="table-wrap">
+            <table class="table" id="convExportsTable">
+              <thead>
+                <tr><th>Platform</th><th>Event</th><th>Transaction ID</th><th>Event ID</th><th>Click ID</th><th>Value</th><th>Status</th><th>Exported</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: B2B AGENCY HUB -->
+      <section id="tab-b2b" class="tab-panel">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header"><h3>Verified &amp; Pending Travel Agencies</h3></div>
+            <div class="table-wrap">
+              <table class="table" id="b2bTable">
+                <thead>
+                  <tr><th>Agency</th><th>Status</th><th>Tier / Comm.</th><th>Credit Limit</th><th>Completed Bookings</th><th>GBV</th><th>Action</th></tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>Onboard B2B Agency</h3></div>
+            <form id="b2bForm" class="form-grid">
+              <div><label>Agency Name</label><input name="name" class="input" placeholder="SunCoast Holidays" required /></div>
+              <div><label>City</label><input name="city" class="input" value="Pune" required /></div>
+              <div><label>Contact Name</label><input name="contact_name" class="input" required /></div>
+              <div><label>Phone</label><input name="phone" class="input" placeholder="9820123456" required /></div>
+              <div><label>Email</label><input name="email" type="email" class="input" required /></div>
+              <div><label>Commission (bps)</label><input name="contracted_commission_bps" type="number" class="input" value="1100" /></div>
+              <div><label>Credit Limit (INR)</label><input name="credit_limit_inr" type="number" class="input" value="250000" /></div>
+              <button type="submit" class="btn btn-primary btn-sm">Create Agency</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: GROUPS, MICE & TRIBE -->
+      <section id="tab-tribe" class="tab-panel">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header"><h3>WOWGOA Tribe Departures &amp; Seat Occupancy</h3></div>
+            <div class="table-wrap">
+              <table class="table" id="tribeTable">
+                <thead>
+                  <tr><th>Code</th><th>Title</th><th>Dates</th><th>Captain</th><th>Occupancy</th><th>Status</th><th>GBV / C1</th></tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>Launch Tribe Departure</h3></div>
+            <form id="departureForm" class="form-grid">
+              <div><label>Code</label><input name="code" class="input" placeholder="TRIBE-GOA-JAN10" required /></div>
+              <div><label>Title</label><input name="title" class="input" placeholder="New Year Tribe Escape" required /></div>
+              <div><label>Departure Date</label><input name="departure_date" type="date" class="input" required /></div>
+              <div><label>Return Date</label><input name="return_date" type="date" class="input" required /></div>
+              <div><label>Sellable Capacity</label><input name="sellable_capacity" type="number" class="input" value="20" required /></div>
+              <button type="submit" class="btn btn-primary btn-sm">Create Departure</button>
+            </form>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>Corporate &amp; MICE Group Opportunities</h3></div>
+          <div class="table-wrap">
+            <table class="table" id="groupsTable">
+              <thead>
+                <tr><th>Requirement</th><th>Corporate Account</th><th>Group Size</th><th>Room Blocks</th><th>Travel Date</th><th>Stage</th><th>Est. Value</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: FINANCE & LEDGER -->
+      <section id="tab-finance" class="tab-panel">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header"><h3>Reconciliation Exceptions &amp; Unreconciled Queue</h3></div>
+            <div class="table-wrap">
+              <table class="table" id="exceptionsTable">
+                <thead>
+                  <tr><th>Booking</th><th>Type</th><th>Amount</th><th>Reason / Status</th><th>Action</th></tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>Post Payment / Refund / Supplier Cost</h3></div>
+            <form id="financeActionForm" class="form-grid">
+              <div><label>Booking ID</label><input id="finBookingId" name="booking_id" class="input" placeholder="Select from Bookings or paste UUID" required /></div>
+              <div><label>Action</label>
+                <select name="action" class="select">
+                  <option value="payment">Record Payment</option>
+                  <option value="refund">Record Refund (Reversal)</option>
+                  <option value="cost">Record Final Supplier Cost</option>
+                </select>
+              </div>
+              <div><label>Amount (INR)</label><input name="amount_inr" type="number" step="0.01" class="input" value="1000" required /></div>
+              <div><label>Ref / Invoice ID</label><input name="ref" class="input" placeholder="INV-2026-001" required /></div>
+              <button type="submit" class="btn btn-primary btn-sm">Execute Ledger Action</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Immutable Financial Facts Ledger (Append-Only Paise Store)</h3>
+            <span id="ledgerTotalsBadge" class="badge badge-teal">Totals: --</span>
+          </div>
+          <div class="table-wrap">
+            <table class="table" id="ledgerTable">
+              <thead>
+                <tr><th>Booking</th><th>Fact Type</th><th>Division</th><th>Status</th><th>Net GBV</th><th>Rec. Rev</th><th>C1</th><th>C2</th><th>Incentive Elig.</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 7: ATTRIBUTION & KPIs -->
+      <section id="tab-kpis" class="tab-panel">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header"><h3>Attribution Maker-Checker Queue</h3></div>
+            <div class="table-wrap">
+              <table class="table" id="attrPendingTable">
+                <thead>
+                  <tr><th>Booking</th><th>Current Owner/Div</th><th>Requested Change</th><th>Reason</th><th>Action</th></tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h3>P3 Multiplier Curve Calculator (Spec Sec 06)</h3></div>
+            <div class="sim-box">
+              <label>Test Final Score (0 - 130): <strong id="simScoreVal">100</strong></label>
+              <input id="simScoreRange" type="range" min="0" max="130" value="100" />
+              <div id="simResult" class="sim-result"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Closed Scorecards &amp; P3 Incentive Payroll Workflow</h3>
+            <button id="btnCloseSampleScorecard" class="btn btn-primary btn-sm">Run Month Close Snapshot</button>
+          </div>
+          <div class="table-wrap">
+            <table class="table" id="incentivesTable">
+              <thead>
+                <tr><th>Period</th><th>Employee</th><th>Division</th><th>Final Score</th><th>Multiplier</th><th>Target P3</th><th>Payable</th><th>Status</th><th>Workflow Action</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 8: OPS, OUTBOX & AUDIT -->
+      <section id="tab-ops" class="tab-panel">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <h3>Transactional Outbox &amp; DLQ</h3>
+              <div>
+                <button id="btnDispatchOutbox" class="btn btn-primary btn-sm">Dispatch Pending</button>
+                <button id="btnReplayDlq" class="btn btn-outline btn-sm">Replay DLQ</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="table" id="outboxTable">
+                <thead><tr><th>Event</th><th>Aggregate</th><th>Status</th><th>Retries</th><th>Created</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>System Governance &amp; Backup</h3>
+              <button id="btnBackupDb" class="btn btn-primary btn-sm">Create Verified Hot Backup</button>
+            </div>
+            <div id="backupStatus" class="muted" style="margin-bottom:12px;">Click to test hot SQLite online backup &amp; audit trail.</div>
+            <h4>Signed Webhook Inbox</h4>
+            <div class="table-wrap">
+              <table class="table" id="webhooksTable">
+                <thead><tr><th>Provider</th><th>External Event ID</th><th>Type</th><th>Status</th><th>Received</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h3>Immutable Audit Log</h3></div>
+          <div class="table-wrap">
+            <table class="table" id="auditTable">
+              <thead><tr><th>Time (UTC)</th><th>Actor / Role</th><th>Action</th><th>Entity</th><th>Reason / Details</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: LEAD 360 DETAIL / QUOTE BUILDER -->
+  <div id="leadModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modalLeadTitle">Opportunity 360</h3>
+        <button id="btnCloseLeadModal" class="btn btn-outline btn-sm">Close</button>
+      </div>
+      <div id="modalLeadBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: NEW LEAD -->
+  <div id="newLeadModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Ingest New Lead</h3>
+        <button id="btnCloseNewLead" class="btn btn-outline btn-sm">Close</button>
+      </div>
+      <form id="newLeadForm" class="form-grid" style="padding:16px;">
+        <div><label>Full Name</label><input name="full_name" class="input" required /></div>
+        <div><label>Phone (auto E.164)</label><input name="phone" class="input" placeholder="9820112244" required /></div>
+        <div><label>Email</label><input name="email" type="email" class="input" required /></div>
+        <div><label>Product Code</label><input name="product_code" class="input" value="GOA-VILLA-3N" required /></div>
+        <div><label>Category</label>
+          <select name="product_category" class="select">
+            <option value="PACKAGE">PACKAGE</option>
+            <option value="STAY">STAY</option>
+            <option value="ACTIVITY">ACTIVITY</option>
+            <option value="TRIBE">TRIBE (Always Tribe)</option>
+            <option value="MICE">MICE</option>
+            <option value="CORPORATE">CORPORATE</option>
+          </select>
+        </div>
+        <div><label>Source Channel</label>
+          <select name="source_channel" class="select">
+            <option value="PORTAL_ENQUIRY">PORTAL_ENQUIRY</option>
+            <option value="GOOGLE_ADS">GOOGLE_ADS</option>
+            <option value="META">META</option>
+            <option value="WHATSAPP">WHATSAPP</option>
+            <option value="PORTAL_SELF_SERVICE">PORTAL_SELF_SERVICE</option>
+            <option value="UNKNOWN_PARTNER">UNKNOWN (Review Queue)</option>
+          </select>
+        </div>
+        <div><label>Travel Start</label><input name="travel_start_date" type="date" class="input" required /></div>
+        <div><label>Travel End</label><input name="travel_end_date" type="date" class="input" required /></div>
+        <div><label>Budget (INR)</label><input name="budget_inr" type="number" class="input" value="35000" required /></div>
+        <div><label>Requirement</label><input name="requirement_summary" class="input" value="3N North Goa Villa Stay" required /></div>
+        <button type="submit" class="btn btn-primary">Ingest &amp; Route Lead</button>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
